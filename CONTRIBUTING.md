@@ -33,5 +33,8 @@ development practices, refer to the **[Development Guide](https://github.com/rio
    ```bash
    gh workflow run autoupdate.yaml
    ```
+   This is not a dry run: with the owner secrets configured, it opens real upgrade pull
+   requests across every owner in `strategy.matrix.owner`. Without them, it stops at
+   `Validate Secrets`.
 7. Commit following the [commit conventions](https://github.com/rios0rios0/guide/wiki/Git-Flow)
 8. Open a pull request against `main`

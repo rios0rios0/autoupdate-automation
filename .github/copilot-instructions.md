@@ -18,7 +18,8 @@ This repository provides automated dependency and version management across mult
     reference plus organization list) to a copy of this file at runtime
 - Token format supports inline values, `${ENV_VAR}` references, or file paths (the per-owner config the workflow renders uses a file path under `.secure_files/`)
 - Validate configuration syntax: `yamllint .autoupdate.yaml` -- takes <1 second
-  - WARNING: yamllint will report missing document start "---" which is acceptable
+  - There is no repo `.yamllint`, so default rules apply: expect a document-start warning and
+    line-length errors on the long header comment lines
 
 ### Testing Workflow Components
 - Test autoupdate processing:
@@ -39,7 +40,9 @@ This repository provides automated dependency and version management across mult
 ```
 .
 ├── .autoupdate.yaml         # Settings shared by every owner (GPG, exclusions); no providers
+├── .changes/unreleased/     # Pending chlog fragments (compiled into CHANGELOG.md on release)
 ├── .editorconfig            # Editor configuration
+├── .gitignore               # Shared ignore rules from rios0rios0/pipelines
 ├── .github/
 │   ├── copilot-instructions.md
 │   ├── pull_request_template/
@@ -93,7 +96,8 @@ GitHub Actions workflow that:
 - Installs Flutter via `subosito/flutter-action@v2` (stable channel, cache enabled) — the runner image has no Dart toolchain, and Flutter bundles the Dart SDK, so this puts both `flutter` and `dart` on the `PATH`
 - Downloads latest autoupdate binary using the official install script
 - Writes secrets to `.secure_files/` (GPG key and GitHub token as files)
-- Validates the GPG key and the owner's token before running
+- Checks that the GPG key file holds armored PGP data and that the owner's token file is
+  non-empty (token validity is only checked later, by `Assert Owner Was Reached`)
 - Renders a single-owner config, then runs `./autoupdate run --config` (credentials are read from the file paths in that config)
 - Asserts the owner was actually reached: AutoUpdate logs discovery/provider failures and still
   exits 0, so the `Assert Owner Was Reached` step fails the job when the log contains

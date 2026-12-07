@@ -34,7 +34,7 @@ fails the job when the log contains `Failed to discover repos in`/`Failed to ini
 or shows no `Run complete:` summary. A non-zero error count in that summary is downgraded to a
 warning, not a failure.
 
-## Required Secrets and Variables
+## Required Secrets and Variables (autoupdate workflow)
 
 Secrets: `GPG_PRIVATE_KEY`, plus one fine-grained PAT per owner — `PERSONAL_ACCESS_TOKEN`
 (`rios0rios0`), `MEDHUB_ACCESS_TOKEN` (`medhub-life`), `PREFY_ACCESS_TOKEN` (`prefy`).
@@ -56,7 +56,8 @@ curl -fsSL https://raw.githubusercontent.com/rios0rios0/autoupdate/main/install.
 # `.autoupdate.yaml` has no providers block, so append one first, as the workflow does.
 ./autoupdate run --dry-run --config /path/to/rendered-config.yaml
 
-# Validate YAML syntax (ignore missing document start warning)
+# Validate YAML syntax. There is no repo `.yamllint`, so default rules apply: expect a
+# document-start warning and line-length errors on the long header comment lines
 yamllint .autoupdate.yaml
 ```
 

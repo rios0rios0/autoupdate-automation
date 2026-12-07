@@ -75,7 +75,9 @@ them before the generic ones.
 ### Commands a reviewer should be able to quote
 
 ```bash
-# configuration repository — validate by dispatching the workflow manually
+# configuration repository — validate by dispatching the workflow manually.
+# A person runs this, not the reviewer: the workflow has no dry-run input, so it opens
+# real upgrade pull requests across every owner in `strategy.matrix.owner`
 gh workflow run autoupdate.yaml --ref <branch>
 ```
 

@@ -1,3 +1,0 @@
-kind: 'Changed'
-body: 'corrected the `yamllint` expectation in `AGENTS.md` and `.github/copilot-instructions.md`, scoped the `AGENTS.md` secrets list to the autoupdate workflow, described what `Validate Secrets` actually checks, listed `.changes/unreleased/` and `.gitignore` in the Copilot structure tree, and warned in `CONTRIBUTING.md` and the `code-review` skill that dispatching the workflow opens real upgrade pull requests'
-time: '2026-12-07T07:46:50.834126547Z'

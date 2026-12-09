@@ -22,6 +22,16 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-09
+
+### Added
+
+- added `.gitignore` with the shared ignore rules of `rios0rios0/pipelines`
+
+### Changed
+
+- corrected the `yamllint` expectation in `AGENTS.md` and `.github/copilot-instructions.md`, scoped the `AGENTS.md` secrets list to the autoupdate workflow, described what `Validate Secrets` actually checks, listed `.changes/unreleased/` and `.gitignore` in the Copilot structure tree, and warned in `CONTRIBUTING.md` and the `code-review` skill that dispatching the workflow opens real upgrade pull requests
+
 ## [0.5.2] - 2026-11-04
 
 ### Changed

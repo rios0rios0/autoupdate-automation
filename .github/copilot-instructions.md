@@ -11,11 +11,12 @@ This repository provides automated dependency and version management across mult
 
 ### Configuration Management
 - The main configuration file is `.autoupdate.yaml` containing:
-  - `gpg_key_path` pointing to the GPG signing key
   - `exclude_forks: true` to skip forked repositories
-  - **No** provider definitions. A fine-grained PAT is bound to a single resource owner, so the
-    workflow runs one matrix job per owner and appends a single-owner `providers` block (token
-    reference plus organization list) to a copy of this file at runtime
+  - **No** signing settings: the workflow writes `~/.gitconfig` so every commit is signed with the
+    bot's SSH key (`gpg.format = ssh`)
+  - **No** provider definitions. Every owner authenticates with its own token, so the workflow
+    runs one matrix job per owner and appends a single-owner `providers` block (token reference
+    plus organization list) to a copy of this file at runtime
 - Token format supports inline values, `${ENV_VAR}` references, or file paths (the per-owner config the workflow renders uses a file path under `.secure_files/`)
 - Validate configuration syntax: `yamllint .autoupdate.yaml` -- takes <1 second
   - There is no repo `.yamllint`, so default rules apply: expect a document-start warning and
@@ -39,7 +40,7 @@ This repository provides automated dependency and version management across mult
 ### Repository Structure
 ```
 .
-├── .autoupdate.yaml         # Settings shared by every owner (GPG, exclusions); no providers
+├── .autoupdate.yaml         # Settings shared by every owner (exclusions); no providers
 ├── .changes/unreleased/     # Pending chlog fragments (compiled into CHANGELOG.md on release)
 ├── .editorconfig            # Editor configuration
 ├── .gitignore               # Shared ignore rules from rios0rios0/pipelines
@@ -71,7 +72,6 @@ This repository provides automated dependency and version management across mult
 #### .autoupdate.yaml
 Holds only the settings shared by every owner:
 ```yaml
-gpg_key_path: '.secure_files/autoupdate.asc'
 exclude_forks: true
 ```
 
@@ -90,14 +90,16 @@ GitHub Actions workflow that:
 - Runs daily at 09:00 UTC / 6:00 AM BRT (`cron: '0 9 * * *'`)
 - Can be manually triggered via workflow_dispatch
 - Fans out into one job per owner via `strategy.matrix.owner`, each entry pairing an owner name
-  with the secret holding that owner's fine-grained PAT. `fail-fast: false` keeps one owner's
+  with the secret holding that owner's token. `fail-fast: false` keeps one owner's
   broken token from cancelling the others
 - Declares `permissions: contents: read` — the least privilege `actions/checkout` needs; GitHub API work uses the per-owner PAT, not `GITHUB_TOKEN`
 - Installs Flutter via `subosito/flutter-action@v2` (stable channel, cache enabled) — the runner image has no Dart toolchain, and Flutter bundles the Dart SDK, so this puts both `flutter` and `dart` on the `PATH`
 - Downloads latest autoupdate binary using the official install script
-- Writes secrets to `.secure_files/` (GPG key and GitHub token as files)
-- Checks that the GPG key file holds armored PGP data and that the owner's token file is
-  non-empty (token validity is only checked later, by `Assert Owner Was Reached`)
+- Configures git to sign every commit with SSH as the bot (`gpg.format = ssh`, `user.signingkey`
+  naming `.secure_files/signing_key`), with `GIT_USER_NAME` and `GIT_USER_EMAIL` as the identity
+- Writes secrets to `.secure_files/` as owner-only files (SSH signing key and GitHub token)
+- Checks that the signing key loads with `ssh-keygen -y` and no passphrase, and that the owner's
+  token file is non-empty (token validity is only checked later, by `Assert Owner Was Reached`)
 - Renders a single-owner config, then runs `./autoupdate run --config` (credentials are read from the file paths in that config)
 - Asserts the owner was actually reached: AutoUpdate logs discovery/provider failures and still
   exits 0, so the `Assert Owner Was Reached` step fails the job when the log contains
@@ -106,33 +108,39 @@ GitHub Actions workflow that:
 - Cleans up `.secure_files/` on completion (always, even on failure)
 
 ### Workflow Secrets Required
-The GitHub Actions workflow expects these repository secrets:
-- `PERSONAL_ACCESS_TOKEN` - fine-grained PAT for the `rios0rios0` account
-- `MEDHUB_ACCESS_TOKEN` - fine-grained PAT for the `medhub-life` organization
-- `PREFY_ACCESS_TOKEN` - fine-grained PAT for the `prefy` organization
-- `GPG_PRIVATE_KEY` - Armored GPG private key for commit signing (written to `.secure_files/autoupdate.asc`)
+The workflow acts as the `rios0rios0-bot` machine user. It expects these repository secrets:
+- `PERSONAL_ACCESS_TOKEN` - the bot's classic PAT (`repo`, `workflow`) for the `rios0rios0` account
+- `MEDHUB_ACCESS_TOKEN` - the bot's fine-grained PAT for the `medhub-life` organization
+- `PREFY_ACCESS_TOKEN` - the bot's fine-grained PAT for the `prefy` organization
+- `SSH_SIGNING_KEY` - the bot's passphrase-free OpenSSH private key for commit signing (written to
+  `.secure_files/signing_key`); its public half is registered on `rios0rios0-bot` as a signing key
 
-The matrix job writes its own owner's token to `.secure_files/github_access_token.key`. A
-fine-grained PAT is bound to a single resource owner, so one token cannot cover all three, and
-every token's lifetime must be **366 days or less**: both organizations reject longer-lived
-fine-grained tokens with `403 ... forbids access via a fine-grained personal access tokens if
-the token's lifetime is greater than 366 days`. To add an owner, add a matrix entry and create its
-secret. No other configuration changes, but the docs that list the owners (`README.md`, `AGENTS.md`,
-this file, the `.autoupdate.yaml` header comment) and a chlog fragment ship in the same change.
+The matrix job writes its own owner's token to `.secure_files/github_access_token.key`. The
+`rios0rios0` leg needs a classic PAT because a fine-grained PAT cannot reach a personal-account
+repository where its user is only a collaborator. A fine-grained PAT is bound to a single
+resource owner, so each organization has its own, with `Contents`, `Pull requests` and
+`Workflows` read and write and `Metadata` read, and every fine-grained token's lifetime must be
+**366 days or less**: both organizations reject longer-lived fine-grained tokens with `403 ...
+forbids access via a fine-grained personal access tokens if the token's lifetime is greater than
+366 days`. To add an owner, add a matrix entry and create its secret. No other configuration
+changes, but the docs that list the owners (`README.md`, `AGENTS.md`, this file, the
+`.autoupdate.yaml` header comment) and a chlog fragment ship in the same change.
 
 And these repository variables:
-- `GIT_USER_NAME` - Git committer name
-- `GIT_USER_EMAIL` - Git committer email
-- `GIT_USER_SIGNINGKEY` - GPG signing key ID
+- `GIT_USER_NAME` - Git committer name, `autoupdate[bot]`
+- `GIT_USER_EMAIL` - Git committer email, the bot's no-reply address
+  `368061565+rios0rios0-bot@users.noreply.github.com`; GitHub verifies a signature only when the
+  commit's email belongs to the account holding the key
 
 ### Common Failure Scenarios
 - **"at least one provider must be configured"**: autoupdate read `.autoupdate.yaml` directly; pass `--config` a copy with a single-owner `providers` block appended. Do not add providers to `.autoupdate.yaml` itself — the workflow appends its own `providers:` key, and a second one would duplicate it
 - **"providers[0].token is required"** / **"providers[0].organizations must have at least one entry"**: the rendered `providers` block is incomplete; compare it with the `Render Owner Configuration` step
-- **"ERROR: GPG key file is empty"**: `GPG_PRIVATE_KEY` secret is not set or is empty
-- **"ERROR: GPG key file does not contain valid armored PGP data"**: Secret must contain `gpg --export-secret-key --armor` output
-- **"ERROR: the '<SECRET>' secret is empty or not set"**: the matrix owner's PAT secret is missing
+- **"ERROR: the 'SSH_SIGNING_KEY' secret is empty or not set"**: create the secret from the bot's private key file
+- **"ERROR: the 'SSH_SIGNING_KEY' secret is not a passphrase-free OpenSSH private key"**: the secret holds a public key, a truncated key or a key protected by a passphrase; store the whole private key file
+- **"ERROR: the '<SECRET>' secret is empty or not set"**: the matrix owner's token secret is missing
 - **`403 ... forbids access via a fine-grained personal access tokens`**: the owner's token was minted with a lifetime over 366 days; re-mint it with 366 days or less
-- **Missing secrets**: Workflow will fail if the owner's PAT or `GPG_PRIVATE_KEY` secrets are not configured
+- **Commits show as "Unverified"**: the key's public half is not registered on `rios0rios0-bot` as a *signing* key, or `GIT_USER_EMAIL` is not the bot's no-reply address
+- **Missing secrets**: Workflow will fail if the owner's token or the `SSH_SIGNING_KEY` secret is not configured
 
 ### Making Changes
 - Validate configuration changes with `yamllint .autoupdate.yaml`, and check that autoupdate parses a rendered config with `./autoupdate run --dry-run --config <file>`

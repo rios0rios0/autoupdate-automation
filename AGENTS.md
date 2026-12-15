@@ -8,7 +8,7 @@ Configuration-only repository that runs [autoupdate](https://github.com/rios0rio
 
 ## Key Files
 
-- `.autoupdate.yaml` — global autoupdate configuration: GPG key path and fork exclusion. It carries **no** `providers` block; the workflow appends a single-owner one per matrix job.
+- `.autoupdate.yaml` — global autoupdate configuration: fork exclusion. It carries **no** `providers` block; the workflow appends a single-owner one per matrix job. It carries no signing settings either: the workflow writes `~/.gitconfig` so every commit is signed with the bot's SSH key.
 - `.github/workflows/autoupdate.yaml` — daily workflow (09:00 UTC), one matrix job per owner (see below). It installs Flutter because the runner image lacks the Dart SDK, which Flutter bundles.
 - `.github/workflows/claude-mention.yaml` and `claude-review.yaml` — Claude Code assistant and PR review workflows (delegate to reusable workflows in `rios0rios0/pipelines`).
 - `.github/workflows/release.yaml` — tags releases on push to `main` (delegates to reusable workflow in `rios0rios0/pipelines`).
@@ -17,14 +17,16 @@ Configuration-only repository that runs [autoupdate](https://github.com/rios0rio
 ## Architecture: File-Based Secrets
 
 AutoUpdate never reads credentials from environment variables. Instead:
-1. The `Prepare Secrets` step writes the matrix job's owner token (`secrets[matrix.owner.secret]`) and `GPG_PRIVATE_KEY` to `.secure_files/` as files; no later step receives the values.
-2. The rendered config references these file paths (`token: '.secure_files/github_access_token.key'`, `gpg_key_path: '.secure_files/autoupdate.asc'`).
+1. The `Prepare Secrets` step writes the matrix job's owner token (`secrets[matrix.owner.secret]`) and `SSH_SIGNING_KEY` to `.secure_files/` as owner-only files (`umask 077`, which `ssh-keygen` requires of a private key); no later step receives the values.
+2. The rendered config references the token file (`token: '.secure_files/github_access_token.key'`), and `~/.gitconfig` names the key file in `user.signingkey` with `gpg.format = ssh`, so AutoUpdate signs every commit through `ssh-keygen -Y sign`.
 3. The cleanup step removes `.secure_files/` on every run (including failures).
 
 ## Architecture: One Job Per Owner
 
-A GitHub fine-grained PAT is bound to a single resource owner, so one token can never span
-`rios0rios0`, `medhub-life` and `prefy`. The workflow therefore fans out with
+Every owner authenticates with its own token: rios0rios0-bot's classic PAT for `rios0rios0` (a
+fine-grained PAT cannot reach a personal-account repository where its user is only a
+collaborator) and, for each organization, the bot's fine-grained PAT, which is bound to that single
+resource owner. The workflow therefore fans out with
 `strategy.matrix.owner`, each entry pairing an owner with the secret holding its token, and
 `fail-fast: false` so one broken token does not cancel the others. The `Render Owner
 Configuration` step appends a single-owner `providers` block to a copy of `.autoupdate.yaml`.
@@ -36,12 +38,18 @@ warning, not a failure.
 
 ## Required Secrets and Variables (autoupdate workflow)
 
-Secrets: `GPG_PRIVATE_KEY`, plus one fine-grained PAT per owner — `PERSONAL_ACCESS_TOKEN`
-(`rios0rios0`), `MEDHUB_ACCESS_TOKEN` (`medhub-life`), `PREFY_ACCESS_TOKEN` (`prefy`).
-Every token's lifetime must be **366 days or less**; both organizations reject longer-lived
+The workflow acts as the `rios0rios0-bot` machine user.
+
+Secrets: `SSH_SIGNING_KEY`, the bot's passphrase-free OpenSSH private key, plus one token per owner —
+`PERSONAL_ACCESS_TOKEN` (`rios0rios0`), the bot's classic PAT with the `repo` and `workflow` scopes,
+and `MEDHUB_ACCESS_TOKEN` (`medhub-life`) and `PREFY_ACCESS_TOKEN` (`prefy`), the bot's fine-grained
+PATs with `Contents`, `Pull requests` and `Workflows` read and write and `Metadata` read. Every
+fine-grained token's lifetime must be **366 days or less**; both organizations reject longer-lived
 fine-grained tokens with a `403`.
 
-Variables: `GIT_USER_NAME`, `GIT_USER_EMAIL`, `GIT_USER_SIGNINGKEY`.
+Variables: `GIT_USER_NAME` (`autoupdate[bot]`) and `GIT_USER_EMAIL`
+(`368061565+rios0rios0-bot@users.noreply.github.com`, the bot's no-reply address: GitHub verifies a
+signature only when the commit's email belongs to the account holding the key).
 
 ## Commands
 

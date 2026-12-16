@@ -3,8 +3,9 @@ on:
     - cron: '0 9 * * *' # https://crontab.guru/#0_9_*_*_* "At 09:00 (6am BRT)."
   workflow_dispatch: # allows manual triggering of the workflow
 
-# the job authenticates to GitHub with the per-owner token from `.secure_files/`,
-# so `GITHUB_TOKEN` is only needed by `actions/checkout` to read this repository
+# the job authenticates to GitHub with the per-owner token from `.secure_files/`, so
+# `GITHUB_TOKEN` only reads: this repository for `actions/checkout`, and the latest release
+# of autoupdate for the download step
 permissions:
   contents: 'read'
 
@@ -39,7 +40,20 @@ jobs:
           cache: true
 
       - name: 'Download Autoupdate'
-        run: curl -fsSL https://raw.githubusercontent.com/rios0rios0/autoupdate/main/install.sh | sh -s -- --install-dir . --force
+        # the latest release, fetched with this job's own token rather than by piping
+        # `install.sh` from `main` into `sh`: an anonymous request shares the API's 60 an hour
+        # with every job on the runner's address, and the archive has to match the
+        # `checksums.txt` of its release before it runs with the bot's tokens
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          tag="$(gh release view --repo 'rios0rios0/autoupdate' --json 'tagName' --jq '.tagName')"
+          archive="autoupdate-${tag}-linux-amd64.tar.gz"
+          gh release download "${tag}" --repo 'rios0rios0/autoupdate' --dir "${RUNNER_TEMP}/release" \
+            --pattern "${archive}" --pattern 'checksums.txt'
+          cd "${RUNNER_TEMP}/release"
+          awk -v file="${archive}" '$2 == file' 'checksums.txt' | sha256sum --check --strict
+          tar -xzf "${archive}" -C "${GITHUB_WORKSPACE}" 'autoupdate'
 
       - name: 'Configure Git'
         # commits are signed with SSH as the bot: `user.signingkey` points at the private key

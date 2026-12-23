@@ -1,3 +1,0 @@
-kind: 'Security'
-body: 'changed the install step to check the downloaded archive against the release''s `checksums.txt` before running it, instead of piping `install.sh` from autoupdate''s `main` branch into `sh`'
-time: '2026-12-16T04:26:30.519833173Z'

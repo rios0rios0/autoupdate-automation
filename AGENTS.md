@@ -17,7 +17,7 @@ Configuration-only repository that runs [autoupdate](https://github.com/rios0rio
 ## Architecture: File-Based Secrets
 
 AutoUpdate never reads credentials from environment variables. Instead:
-1. The `Prepare Secrets` step writes the matrix job's owner token (`secrets[matrix.owner.secret]`) and `SSH_SIGNING_KEY` to `.secure_files/` as owner-only files (`umask 077`, which `ssh-keygen` requires of a private key); no later step receives the values.
+1. The `Prepare Secrets` step writes the matrix job's owner token and `SSH_SIGNING_KEY` to `.secure_files/` as owner-only files (`umask 077`, which `ssh-keygen` requires of a private key); no later step receives the values. Its `OWNER_ACCESS_TOKEN` names every owner's secret and picks the one in `matrix.owner.secret`: GitHub cannot tell which secret a name computed from the matrix needs, and would hand the runner every secret of the repository.
 2. The rendered config references the token file (`token: '.secure_files/github_access_token.key'`), and `~/.gitconfig` names the key file in `user.signingkey` with `gpg.format = ssh`, so AutoUpdate signs every commit through `ssh-keygen -Y sign`.
 3. The cleanup step removes `.secure_files/` on every run (including failures).
 

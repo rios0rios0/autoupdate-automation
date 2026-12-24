@@ -42,7 +42,8 @@ bot's no-reply address. The key is Ed25519 until GitHub can verify post-quantum
 make them.
 
 To cover another owner, add an entry to `strategy.matrix.owner` in
-[`.github/workflows/autoupdate.yaml`](.github/workflows/autoupdate.yaml) and create its secret.
+[`.github/workflows/autoupdate.yaml`](.github/workflows/autoupdate.yaml), create its secret, and
+name that secret in `OWNER_ACCESS_TOKEN` of the `Prepare Secrets` step.
 
 ## Contributing
 

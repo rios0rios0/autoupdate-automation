@@ -122,9 +122,10 @@ resource owner, so each organization has its own, with `Contents`, `Pull request
 `Workflows` read and write and `Metadata` read, and every fine-grained token's lifetime must be
 **366 days or less**: both organizations reject longer-lived fine-grained tokens with `403 ...
 forbids access via a fine-grained personal access tokens if the token's lifetime is greater than
-366 days`. To add an owner, add a matrix entry and create its secret. No other configuration
-changes, but the docs that list the owners (`README.md`, `AGENTS.md`, this file, the
-`.autoupdate.yaml` header comment) and a chlog fragment ship in the same change.
+366 days`. To add an owner, add a matrix entry, create its secret, and name that secret in
+`OWNER_ACCESS_TOKEN` of the `Prepare Secrets` step. No other configuration changes, but the docs
+that list the owners (`README.md`, `AGENTS.md`, this file, the `.autoupdate.yaml` header comment)
+and a chlog fragment ship in the same change.
 
 And these repository variables:
 - `GIT_USER_NAME` - Git committer name, `autoupdate[bot]`
@@ -137,7 +138,7 @@ And these repository variables:
 - **"providers[0].token is required"** / **"providers[0].organizations must have at least one entry"**: the rendered `providers` block is incomplete; compare it with the `Render Owner Configuration` step
 - **"ERROR: the 'SSH_SIGNING_KEY' secret is empty or not set"**: create the secret from the bot's private key file
 - **"ERROR: the 'SSH_SIGNING_KEY' secret is not a passphrase-free OpenSSH private key"**: the secret holds a public key, a truncated key or a key protected by a passphrase; store the whole private key file
-- **"ERROR: the '<SECRET>' secret is empty or not set"**: the matrix owner's token secret is missing
+- **"ERROR: the '<SECRET>' secret is empty or not set"**: the matrix owner's token secret is missing, or `OWNER_ACCESS_TOKEN` in the `Prepare Secrets` step does not name it
 - **`403 ... forbids access via a fine-grained personal access tokens`**: the owner's token was minted with a lifetime over 366 days; re-mint it with 366 days or less
 - **Commits show as "Unverified"**: the key's public half is not registered on `rios0rios0-bot` as a *signing* key, or `GIT_USER_EMAIL` is not the bot's no-reply address
 - **Missing secrets**: Workflow will fail if the owner's token or the `SSH_SIGNING_KEY` secret is not configured

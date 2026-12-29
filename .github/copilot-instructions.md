@@ -111,7 +111,7 @@ GitHub Actions workflow that:
 The workflow acts as the `rios0rios0-bot` machine user. It expects these repository secrets:
 - `PERSONAL_ACCESS_TOKEN` - the bot's classic PAT (`repo`, `workflow`) for the `rios0rios0` account
 - `MEDHUB_ACCESS_TOKEN` - the bot's fine-grained PAT for the `medhub-life` organization
-- `PREFY_ACCESS_TOKEN` - the bot's fine-grained PAT for the `prefy` organization
+- `MUNICIP_ACCESS_TOKEN` - the bot's fine-grained PAT for the `municip` organization
 - `SSH_SIGNING_KEY` - the bot's passphrase-free OpenSSH private key for commit signing (written to
   `.secure_files/signing_key`); its public half is registered on `rios0rios0-bot` as a signing key
 

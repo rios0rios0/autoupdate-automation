@@ -1,0 +1,3 @@
+kind: 'Changed'
+body: 'changed the daily run to every day but Monday and Wednesday, still at 09:00 UTC, because its pull requests conflicted with the weekly ones `autobump-automation` and the documentation refresh of `config-automation` open in the same repositories; each of those now has a day of its own'
+time: '2026-12-30T18:09:18.383253522Z'

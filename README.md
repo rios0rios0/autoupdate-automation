@@ -12,8 +12,9 @@ Take a look at the [Autoupdate repository](https://github.com/rios0rios0/autoupd
 
 ## Configuration
 
-The daily workflow runs one job per owner, acting as the `rios0rios0-bot` machine user, and each
-owner reads its own token from its own secret:
+The workflow runs at 6am BRT every day but Monday and Wednesday, when `autobump-automation` and
+`config-automation` open their weekly pull requests. It runs one job per owner, acting as the
+`rios0rios0-bot` machine user, and each owner reads its own token from its own secret:
 
 | Owner         | Secret                  | Token                                                        |
 |---------------|-------------------------|--------------------------------------------------------------|

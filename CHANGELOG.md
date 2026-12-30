@@ -22,6 +22,16 @@ Exceptions are acceptable depending on the circumstances (critical bug fixes tha
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-30
+
+### Changed
+
+- changed the owner `prefy` to `municip`, the new name of the organization; the workflow still accepts the secret with the old name until the new one is set
+
+### Security
+
+- restricted the secrets that reach the workflow's runner to the ones it uses: the `Prepare Secrets` step names each owner's token instead of computing the name from the matrix, which made GitHub send every secret of the repository
+
 ## [0.7.0] - 2026-12-23
 
 ### Added

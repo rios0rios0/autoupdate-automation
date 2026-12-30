@@ -4,12 +4,12 @@ This file provides guidance to AI coding agents (Claude Code, Codex, Cursor, Git
 
 ## What This Repo Is
 
-Configuration-only repository that runs [autoupdate](https://github.com/rios0rios0/autoupdate) on a daily schedule via GitHub Actions. No source code to build — just YAML config and workflow files.
+Configuration-only repository that runs [autoupdate](https://github.com/rios0rios0/autoupdate) five days a week via GitHub Actions. No source code to build — just YAML config and workflow files.
 
 ## Key Files
 
 - `.autoupdate.yaml` — global autoupdate configuration: fork exclusion. It carries **no** `providers` block; the workflow appends a single-owner one per matrix job. It carries no signing settings either: the workflow writes `~/.gitconfig` so every commit is signed with the bot's SSH key.
-- `.github/workflows/autoupdate.yaml` — daily workflow (09:00 UTC), one matrix job per owner (see below). It installs Flutter because the runner image lacks the Dart SDK, which Flutter bundles.
+- `.github/workflows/autoupdate.yaml` — runs at 09:00 UTC every day but Monday and Wednesday, one matrix job per owner (see below). Those two days belong to `autobump-automation` and to the documentation refresh of `config-automation`, so the three never open conflicting pull requests in one repository on the same day; check both before changing the cron. It installs Flutter because the runner image lacks the Dart SDK, which Flutter bundles.
 - `.github/workflows/claude-mention.yaml` and `claude-review.yaml` — Claude Code assistant and PR review workflows (delegate to reusable workflows in `rios0rios0/pipelines`).
 - `.github/workflows/release.yaml` — tags releases on push to `main` (delegates to reusable workflow in `rios0rios0/pipelines`).
 - `.github/workflows/checks.yaml` — PR gate on `main`; delegates to the shared `rios0rios0/pipelines` checks (rebase status and the changelog-fragment rule). This is what fails a PR that omits its chlog fragment.

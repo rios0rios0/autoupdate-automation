@@ -5,7 +5,7 @@ description: "Review pull requests and diffs in autoupdate-automation — the sc
 
 # Code review — `autoupdate-automation`
 
-`autoupdate-automation` is configuration, not code: `.autoupdate.yaml` and a GitHub Actions workflow that runs [autoupdate](https://github.com/rios0rios0/autoupdate) daily to detect outdated dependencies and open upgrade pull requests. Every non-fork repository of every owner in the workflow's `strategy.matrix.owner` receives real pull requests from this job.
+`autoupdate-automation` is configuration, not code: `.autoupdate.yaml` and a GitHub Actions workflow that runs [autoupdate](https://github.com/rios0rios0/autoupdate) five days a week to detect outdated dependencies and open upgrade pull requests. Every non-fork repository of every owner in the workflow's `strategy.matrix.owner` receives real pull requests from this job.
 
 ## When to use this skill
 

@@ -1,6 +1,6 @@
 # Autoupdate Automation Repository
 
-This repository provides automated dependency and version management across multiple projects using the [autoupdate tool](https://github.com/rios0rios0/autoupdate). It is a configuration and automation repository containing a GitHub Actions workflow that runs the autoupdate tool daily to detect outdated dependencies and create Pull Requests to upgrade them.
+This repository provides automated dependency and version management across multiple projects using the [autoupdate tool](https://github.com/rios0rios0/autoupdate). It is a configuration and automation repository containing a GitHub Actions workflow that runs the autoupdate tool five days a week to detect outdated dependencies and create Pull Requests to upgrade them.
 
 ## Working Effectively
 
@@ -55,7 +55,7 @@ This repository provides automated dependency and version management across mult
 │   │   └── code-review/
 │   │       └── SKILL.md         # GitHub Copilot code-review skill
 │   └── workflows/
-│       ├── autoupdate.yaml       # Daily automation workflow
+│       ├── autoupdate.yaml       # Automation workflow, every day but Monday and Wednesday
 │       ├── checks.yaml           # PR gate: shared rebase + changelog-fragment checks
 │       ├── claude-mention.yaml   # Claude Code assistant workflow
 │       ├── claude-review.yaml    # Claude Code PR review workflow
@@ -88,7 +88,7 @@ providers:
 
 #### .github/workflows/autoupdate.yaml
 GitHub Actions workflow that:
-- Runs daily at 09:00 UTC / 6:00 AM BRT (`cron: '0 9 * * *'`)
+- Runs at 09:00 UTC / 6:00 AM BRT every day but Monday and Wednesday (`cron: '0 9 * * 0,2,4,5,6'`)
 - Can be manually triggered via workflow_dispatch
 - Fans out into one job per owner via `strategy.matrix.owner`, each entry pairing an owner name
   with the secret holding that owner's token. `fail-fast: false` keeps one owner's

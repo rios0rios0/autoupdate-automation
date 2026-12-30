@@ -46,6 +46,8 @@ and `MEDHUB_ACCESS_TOKEN` (`medhub-life`) and `MUNICIP_ACCESS_TOKEN` (`municip`)
 PATs with `Contents`, `Pull requests` and `Workflows` read and write and `Metadata` read. Every
 fine-grained token's lifetime must be **366 days or less**; both organizations reject longer-lived
 fine-grained tokens with a `403`.
+`municip` was called `prefy`: until `MUNICIP_ACCESS_TOKEN` exists, the `Prepare Secrets` step falls
+back to `PREFY_ACCESS_TOKEN`. The fallback is temporary; `README.md` lists the steps to remove it.
 
 Variables: `GIT_USER_NAME` (`autoupdate[bot]`) and `GIT_USER_EMAIL`
 (`368061565+rios0rios0-bot@users.noreply.github.com`, the bot's no-reply address: GitHub verifies a

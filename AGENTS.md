@@ -42,7 +42,7 @@ The workflow acts as the `rios0rios0-bot` machine user.
 
 Secrets: `SSH_SIGNING_KEY`, the bot's passphrase-free OpenSSH private key, plus one token per owner —
 `PERSONAL_ACCESS_TOKEN` (`rios0rios0`), the bot's classic PAT with the `repo` and `workflow` scopes,
-and `MEDHUB_ACCESS_TOKEN` (`medhub-life`) and `PREFY_ACCESS_TOKEN` (`prefy`), the bot's fine-grained
+and `MEDHUB_ACCESS_TOKEN` (`medhub-life`) and `MUNICIP_ACCESS_TOKEN` (`municip`), the bot's fine-grained
 PATs with `Contents`, `Pull requests` and `Workflows` read and write and `Metadata` read. Every
 fine-grained token's lifetime must be **366 days or less**; both organizations reject longer-lived
 fine-grained tokens with a `403`.

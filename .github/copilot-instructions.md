@@ -45,6 +45,7 @@ This repository provides automated dependency and version management across mult
 ├── .editorconfig            # Editor configuration
 ├── .gitignore               # Shared ignore rules from rios0rios0/pipelines
 ├── .github/
+│   ├── CODEOWNERS           # @rios0rios0 owns every path (required code-owner review)
 │   ├── copilot-instructions.md
 │   ├── pull_request_template/
 │   │   ├── bump.md          # PR template for dependency bump PRs
@@ -92,9 +93,14 @@ GitHub Actions workflow that:
 - Fans out into one job per owner via `strategy.matrix.owner`, each entry pairing an owner name
   with the secret holding that owner's token. `fail-fast: false` keeps one owner's
   broken token from cancelling the others
-- Declares `permissions: contents: read` — the least privilege `actions/checkout` needs; GitHub API work uses the per-owner PAT, not `GITHUB_TOKEN`
+- Declares `permissions: contents: read`: `GITHUB_TOKEN` only reads this repository for
+  `actions/checkout`, and the latest autoupdate release and its build provenance attestation for
+  the download step; autoupdate's own GitHub API work uses the per-owner PAT
 - Installs Flutter via `subosito/flutter-action@v2` (stable channel, cache enabled) — the runner image has no Dart toolchain, and Flutter bundles the Dart SDK, so this puts both `flutter` and `dart` on the `PATH`
-- Downloads latest autoupdate binary using the official install script
+- Downloads the latest autoupdate release with `gh release download` (not by piping `install.sh`
+  into `sh`), checks the archive against the release's `checksums.txt`, and verifies its build
+  provenance attestation (`gh attestation verify`, signed by `go-binary.yaml` of
+  `rios0rios0/pipelines`) before it runs
 - Configures git to sign every commit with SSH as the bot (`gpg.format = ssh`, `user.signingkey`
   naming `.secure_files/signing_key`), with `GIT_USER_NAME` and `GIT_USER_EMAIL` as the identity
 - Writes secrets to `.secure_files/` as owner-only files (SSH signing key and GitHub token)
@@ -111,7 +117,9 @@ GitHub Actions workflow that:
 The workflow acts as the `rios0rios0-bot` machine user. It expects these repository secrets:
 - `PERSONAL_ACCESS_TOKEN` - the bot's classic PAT (`repo`, `workflow`) for the `rios0rios0` account
 - `MEDHUB_ACCESS_TOKEN` - the bot's fine-grained PAT for the `medhub-life` organization
-- `MUNICIP_ACCESS_TOKEN` - the bot's fine-grained PAT for the `municip` organization
+- `MUNICIP_ACCESS_TOKEN` - the bot's fine-grained PAT for the `municip` organization (formerly
+  `prefy`; until this secret exists the workflow falls back to `PREFY_ACCESS_TOKEN`, a temporary
+  fallback that `README.md` says to remove once the new secret is set)
 - `SSH_SIGNING_KEY` - the bot's passphrase-free OpenSSH private key for commit signing (written to
   `.secure_files/signing_key`); its public half is registered on `rios0rios0-bot` as a signing key
 
@@ -124,8 +132,8 @@ resource owner, so each organization has its own, with `Contents`, `Pull request
 forbids access via a fine-grained personal access tokens if the token's lifetime is greater than
 366 days`. To add an owner, add a matrix entry, create its secret, and name that secret in
 `OWNER_ACCESS_TOKEN` of the `Prepare Secrets` step. No other configuration changes, but the docs
-that list the owners (`README.md`, `AGENTS.md`, this file, the `.autoupdate.yaml` header comment)
-and a chlog fragment ship in the same change.
+that list the owners (`README.md`, `AGENTS.md`, this file) and a chlog fragment ship in the same
+change.
 
 And these repository variables:
 - `GIT_USER_NAME` - Git committer name, `autoupdate[bot]`
@@ -154,11 +162,8 @@ And these repository variables:
 - GitHub Actions for automation scheduling
 
 ### Debugging
-- Check workflow runs in GitHub Actions tab
-- Review autoupdate logs for authentication and processing errors
 - Use `--dry-run` flag to preview changes without creating PRs
 - Use `--verbose` flag for detailed logging
-- Ensure repository secrets are properly configured
 - Test configuration changes in a fork before applying to main repository
 
 <!-- chlog:start -->

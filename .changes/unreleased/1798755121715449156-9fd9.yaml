@@ -1,0 +1,3 @@
+kind: 'Fixed'
+body: 'fixed the daily run upgrading nothing in a JavaScript project that pins Yarn 2 or later, or pnpm, in `packageManager`: the runner image brings only Yarn 1, so the job now installs Corepack, which runs the version each project asks for'
+time: '2026-12-31T22:12:01.715240029Z'

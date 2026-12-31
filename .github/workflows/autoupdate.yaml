@@ -42,6 +42,16 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: 'Install Corepack'
+        # a project that pins its package manager in `packageManager` is refused by the Yarn 1
+        # of the runner image, and the image has no pnpm: Corepack runs the version each
+        # project asks for. Node.js no longer ships it from version 25 on, so it is installed
+        # here instead of enabled. It gets a folder of its own, ahead of the image's tools in
+        # PATH, because npm refuses to write over the image's `yarn`
+        run: |
+          npm install --global --ignore-scripts --prefix "${RUNNER_TEMP}/corepack" 'corepack@0.37.0'
+          echo "${RUNNER_TEMP}/corepack/bin" >>"${GITHUB_PATH}"
+
       - name: 'Download Autoupdate'
         # the latest release, fetched with this job's own token rather than by piping
         # `install.sh` from `main` into `sh`: an anonymous request shares the API's 60 an hour
